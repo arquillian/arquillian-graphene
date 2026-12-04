@@ -57,7 +57,8 @@ public class RequestGuardFactory {
     private final Document document;
     private final FluentWait<WebDriver, Void> waitGuard;
     private final FluentWait<WebDriver, Void> quickWaitGuard;
-    private final FluentWait<WebDriver, Void> remainingWaitGuard;
+    private final long timeoutMillis;
+    private final long pollingInterval;
     private final GrapheneContext context;
     private final DocumentReady documentReady = new DocumentReady();
     private final RequestIsDone requestIsDone = new RequestIsDone();
@@ -69,17 +70,16 @@ public class RequestGuardFactory {
         this.document = document;
         this.context = context;
         long waitGuardInterval = context.getConfiguration().getWaitGuardInterval();
-        long pollingInterval = Math.min(waitGuardInterval * 100, 200);
-        this.waitGuard = waitAjax()
-            .withTimeout(waitGuardInterval, TimeUnit.SECONDS)
-            .pollingEvery(pollingInterval, TimeUnit.MILLISECONDS);
-        this.quickWaitGuard = waitAjax()
-            .withTimeout(QUICK_POLLING_WINDOW_MILLIS, TimeUnit.MILLISECONDS)
-            .pollingEvery(QUICK_POLLING_INTERVAL_MILLIS, TimeUnit.MILLISECONDS);
-        // the quick window counts towards the guard's timeout, which stays as configured
-        this.remainingWaitGuard = waitAjax()
-            .withTimeout(TimeUnit.SECONDS.toMillis(waitGuardInterval) - QUICK_POLLING_WINDOW_MILLIS, TimeUnit.MILLISECONDS)
-            .pollingEvery(pollingInterval, TimeUnit.MILLISECONDS);
+        this.timeoutMillis = TimeUnit.SECONDS.toMillis(waitGuardInterval);
+        this.pollingInterval = Math.min(waitGuardInterval * 100, 200);
+        this.waitGuard = newWait(timeoutMillis, pollingInterval);
+        this.quickWaitGuard = newWait(QUICK_POLLING_WINDOW_MILLIS, QUICK_POLLING_INTERVAL_MILLIS);
+    }
+
+    private static FluentWait<WebDriver, Void> newWait(long timeout, long polling) {
+        return waitAjax()
+            .withTimeout(timeout, TimeUnit.MILLISECONDS)
+            .pollingEvery(polling, TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -172,16 +172,21 @@ public class RequestGuardFactory {
 
     /**
      * Waits for the condition within the guard's timeout. Except for HTTP requests, it polls quickly at first
-     * and then at the guard's usual interval.
+     * and then at the guard's usual interval for whatever is left of the timeout.
      */
     private <V> V until(Function<WebDriver, V> condition, RequestType requestExpected) {
         if (requestExpected == RequestType.HTTP) {
             return waitGuard.until(condition);
         }
+        long start = System.nanoTime();
         try {
             return quickWaitGuard.until(condition);
         } catch (TimeoutException e) {
-            return remainingWaitGuard.until(condition);
+            long remainingMillis = timeoutMillis - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            if (remainingMillis <= 0) {
+                throw e;
+            }
+            return newWait(remainingMillis, pollingInterval).until(condition);
         }
     }
 
