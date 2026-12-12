@@ -78,6 +78,18 @@
         </license>
     </licenses>
 
+    <developers>
+      <developer>
+        <id>lprimak</id>
+        <name>Lenny Primak</name>
+        <url>https://github.com/lprimak</url>
+        <roles>
+          <role>lead</role>
+          <role>maintainer</role>
+        </roles>
+      </developer>
+    </developers>
+
     <scm>
         <connection>scm:git:https://github.com/arquillian/arquillian-graphene.git</connection>
         <developerConnection>scm:git:git@github.com:arquillian/arquillian-graphene.git</developerConnection>
