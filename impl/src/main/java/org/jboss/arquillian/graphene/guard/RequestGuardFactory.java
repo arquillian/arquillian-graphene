@@ -45,9 +45,20 @@ import static org.jboss.arquillian.graphene.Graphene.waitAjax;
  */
 public class RequestGuardFactory {
 
+    /**
+     * How long a guard of an XHR request or of no request first polls quickly. Most XHR requests finish within it,
+     * so the guard notices that they are done right away instead of a whole polling interval later.
+     * HTTP guards poll as before, since they wait across a page load.
+     */
+    private static final long QUICK_POLLING_WINDOW_MILLIS = 200;
+    private static final long QUICK_POLLING_INTERVAL_MILLIS = 10;
+
     private final RequestGuard guard;
     private final Document document;
     private final FluentWait<WebDriver, Void> waitGuard;
+    private final FluentWait<WebDriver, Void> quickWaitGuard;
+    private final long timeoutMillis;
+    private final long pollingInterval;
     private final GrapheneContext context;
     private final DocumentReady documentReady = new DocumentReady();
     private final RequestIsDone requestIsDone = new RequestIsDone();
@@ -58,9 +69,17 @@ public class RequestGuardFactory {
         this.guard = guard;
         this.document = document;
         this.context = context;
-        this.waitGuard = waitAjax()
-            .withTimeout(context.getConfiguration().getWaitGuardInterval(), TimeUnit.SECONDS)
-            .pollingEvery(Math.min(context.getConfiguration().getWaitGuardInterval() * 100, 200), TimeUnit.MILLISECONDS);
+        long waitGuardInterval = context.getConfiguration().getWaitGuardInterval();
+        this.timeoutMillis = TimeUnit.SECONDS.toMillis(waitGuardInterval);
+        this.pollingInterval = Math.min(waitGuardInterval * 100, 200);
+        this.waitGuard = newWait(timeoutMillis, pollingInterval);
+        this.quickWaitGuard = newWait(QUICK_POLLING_WINDOW_MILLIS, QUICK_POLLING_INTERVAL_MILLIS);
+    }
+
+    private static FluentWait<WebDriver, Void> newWait(long timeout, long polling) {
+        return waitAjax()
+            .withTimeout(timeout, TimeUnit.MILLISECONDS)
+            .pollingEvery(polling, TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -118,7 +137,7 @@ public class RequestGuardFactory {
 
             private RequestType waitForRequestChange() {
                 try {
-                    return waitGuard.until(requestChange);
+                    return until(requestChange, requestExpected);
                 } catch (TimeoutException e) {
                     return RequestType.NONE;
                 }
@@ -126,7 +145,7 @@ public class RequestGuardFactory {
 
             private RequestType waitForRequestType(RequestType requestType) {
                 try {
-                    return waitGuard.until(new RequestTypeDone(requestExpected));
+                    return until(new RequestTypeDone(requestExpected), requestExpected);
                 } catch (TimeoutException e) {
                     return guard.getRequestType();
                 }
@@ -140,7 +159,7 @@ public class RequestGuardFactory {
                         return;
 
                     case XHR:
-                        waitGuard.until(requestIsDone);
+                        until(requestIsDone, requestExpected);
                         return;
 
                     case NONE:
@@ -149,6 +168,26 @@ public class RequestGuardFactory {
             }
         });
         return (T) proxy;
+    }
+
+    /**
+     * Waits for the condition within the guard's timeout. Except for HTTP requests, it polls quickly at first
+     * and then at the guard's usual interval for whatever is left of the timeout.
+     */
+    private <V> V until(Function<WebDriver, V> condition, RequestType requestExpected) {
+        if (requestExpected == RequestType.HTTP) {
+            return waitGuard.until(condition);
+        }
+        long start = System.nanoTime();
+        try {
+            return quickWaitGuard.until(condition);
+        } catch (TimeoutException e) {
+            long remainingMillis = timeoutMillis - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            if (remainingMillis <= 0) {
+                throw e;
+            }
+            return newWait(remainingMillis, pollingInterval).until(condition);
+        }
     }
 
     private class DocumentReady implements Function<WebDriver, Boolean> {
