@@ -62,6 +62,14 @@ http://arquillian.org/guides/functional_testing_using_graphene/[Functional
 Testing using Drone and Graphene] to help you leverage the benefits of
 Graphene for writing robust functional tests.
 
+[[maintainers]]
+== Maintainers
+
+* https://github.com/lprimak[Lenny Primak] (lead)
+* https://github.com/rhusar[Radoslav Husar]
+
+Past maintainers include Karel Piwko, Matouš Jobánek and the Arquillian team at Red Hat.
+
 [[contributing]]
 == Contributing
 
