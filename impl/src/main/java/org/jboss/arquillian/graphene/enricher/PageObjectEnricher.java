@@ -21,16 +21,20 @@
  */
 package org.jboss.arquillian.graphene.enricher;
 
+import static java.util.function.Predicate.not;
+
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 
 import org.jboss.arquillian.drone.api.annotation.Default;
 import org.jboss.arquillian.drone.api.annotation.Drone;
+import org.jboss.arquillian.drone.api.annotation.Qualifier;
 import org.jboss.arquillian.graphene.context.GrapheneContext;
 import org.jboss.arquillian.graphene.enricher.exception.PageObjectInitializationException;
 import org.jboss.arquillian.graphene.page.Page;
@@ -156,13 +160,15 @@ public class PageObjectEnricher extends AbstractSearchContextEnricher {
     /**
      * A page created for a specific browser, e.g. {@code @Page @Browser1}, gets that browser in its unqualified
      * {@code @Drone} fields too, instead of the default one. Drone skips fields that are already set.
+     * Explicitly qualified fields, including {@code @Default}, are left alone.
      */
     private static void injectPageBrowser(GrapheneContext context, Object target) {
         if (context.getQualifier() == Default.class) {
             return;
         }
         ReflectionHelper.getFieldsWithAnnotation(target.getClass(), Drone.class).stream()
-            .filter(field -> ReflectionHelper.getQualifier(field.getAnnotations()) == Default.class)
+            .filter(not(field -> Arrays.stream(field.getAnnotations())
+                .anyMatch(annotation -> annotation.annotationType().isAnnotationPresent(Qualifier.class))))
             .filter(field -> field.getType().isInstance(context.getWebDriver()))
             .forEach(field -> setValue(field, target, context.getWebDriver()));
     }
