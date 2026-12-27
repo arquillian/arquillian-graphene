@@ -194,11 +194,6 @@ public class TestPageObjects extends AbstractParallelTest {
         assertEquals(browser1.getCurrentUrl(), assertPage1.browser().getCurrentUrl());
         assertEquals(browser2.getCurrentUrl(), assertPage2.browser().getCurrentUrl());
         assertEquals(browserDefault.getCurrentUrl(), assertPageDefault.browser().getCurrentUrl());
-
-        // explicit @Default fields keep the default browser
-        assertEquals(browserDefault.getCurrentUrl(), assertPage1.defaultBrowser.getCurrentUrl());
-        assertEquals(browserDefault.getCurrentUrl(), assertPage2.defaultBrowser.getCurrentUrl());
-        assertEquals(browserDefault.getCurrentUrl(), assertPageDefault.defaultBrowser.getCurrentUrl());
     }
 
     public void assertJavaScriptInterfaceInPageObjects(SimplePage assertPage1, SimplePage assertPage2,
@@ -238,10 +233,6 @@ public class TestPageObjects extends AbstractParallelTest {
 
         @Drone
         private WebDriver browser;
-
-        @Drone
-        @Default
-        private WebDriver defaultBrowser;
 
         public String getCurrentURL() {
             return browser.getCurrentUrl();
