@@ -21,6 +21,8 @@
  */
 package org.jboss.arquillian.graphene.ftest.parallel;
 
+import static org.junit.Assert.assertEquals;
+
 import org.jboss.arquillian.drone.api.annotation.Default;
 import org.jboss.arquillian.drone.api.annotation.Drone;
 import org.jboss.arquillian.graphene.context.GrapheneContext;
@@ -101,6 +103,17 @@ public class TestPageObjects extends AbstractParallelTest {
     }
 
     @Test
+    public void testDroneInPageObjectsUsedOutsideOfPage() {
+        assertDroneInPageObjectsUsedOutsideOfPage(page1, page2, pageDefault);
+    }
+
+    @Test
+    public void testMethodParamDroneInPageObjectsUsedOutsideOfPage(@Page @Browser1 SimplePage paramPage1,
+        @Page @Browser2 SimplePage paramPage2, @Page SimplePage paramPageDefault) {
+        assertDroneInPageObjectsUsedOutsideOfPage(paramPage1, paramPage2, paramPageDefault);
+    }
+
+    @Test
     public void testJavaScriptInterfaceInPageObjects() {
         assertJavaScriptInterfaceInPageObjects(page1, page2, pageDefault);
     }
@@ -173,6 +186,14 @@ public class TestPageObjects extends AbstractParallelTest {
         Assert.assertEquals(url1, assertPage1.getCurrentURL());
         Assert.assertEquals(url2, assertPage2.getCurrentURL());
         Assert.assertEquals(urlDefault, assertPageDefault.getCurrentURL());
+    }
+
+    // the browser is used directly by the test, not from a page method, so no page context is active
+    public void assertDroneInPageObjectsUsedOutsideOfPage(SimplePage assertPage1, SimplePage assertPage2,
+        SimplePage assertPageDefault) {
+        assertEquals(browser1.getCurrentUrl(), assertPage1.browser().getCurrentUrl());
+        assertEquals(browser2.getCurrentUrl(), assertPage2.browser().getCurrentUrl());
+        assertEquals(browserDefault.getCurrentUrl(), assertPageDefault.browser().getCurrentUrl());
     }
 
     public void assertJavaScriptInterfaceInPageObjects(SimplePage assertPage1, SimplePage assertPage2,
