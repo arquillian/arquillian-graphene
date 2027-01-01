@@ -56,12 +56,14 @@ public class BrowserActions {
         if (currentBrowserActions.get() != null && currentBrowserActions.get() != this) {
             throw new IllegalStateException("There is an browser interleaving of " + currentBrowserActions().getName() + " and " + this.getName() + ".");
         }
+        // this, when the action is nested in another one of the same browser, which is not over yet
+        BrowserActions outer = currentBrowserActions.get();
         currentBrowserActions.set(this);
         lastBrowserActions.set(this);
         try {
             return action.call();
         } finally {
-            currentBrowserActions.set(null);
+            currentBrowserActions.set(outer);
         }
     }
 

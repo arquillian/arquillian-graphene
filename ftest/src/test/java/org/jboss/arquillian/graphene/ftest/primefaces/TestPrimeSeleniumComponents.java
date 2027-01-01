@@ -43,6 +43,8 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.FindBy;
 import org.primefaces.selenium.component.InputText;
 
+import qualifier.Browser1;
+
 /**
  * PrimeFaces Selenium components are declared and created as any page fragment.
  * The page only has the markup of PrimeFaces, which is enough for what the components read here.
@@ -62,6 +64,14 @@ public class TestPrimeSeleniumComponents {
     @FindBy(className = "ui-inputtext")
     private List<InputText> inputs;
 
+    @Browser1
+    @Drone
+    private WebDriver otherBrowser;
+
+    @Browser1
+    @FindBy(id = "form:city")
+    private InputText cityInOtherBrowser;
+
     @Deployment
     public static WebArchive createTestArchive() {
         return Resources.inCurrentPackage().all().buildWar("test.war");
@@ -79,5 +89,13 @@ public class TestPrimeSeleniumComponents {
         assertEquals("form:city", inputs.get(1).getId());
         assertEquals("City", Graphene.createPageFragment(InputText.class, browser.findElement(By.id("form:city")))
             .getAssignedLabelText());
+    }
+
+    @Test
+    public void componentUsesTheBrowserItIsDeclaredFor() {
+        browser.get("about:blank");
+        Resource.inCurrentPackage().find("components.html").loadPage(otherBrowser, contextRoot);
+
+        assertEquals("City", cityInOtherBrowser.getAssignedLabelText());
     }
 }

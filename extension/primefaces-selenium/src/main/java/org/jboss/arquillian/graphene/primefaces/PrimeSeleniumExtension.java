@@ -51,8 +51,9 @@ public class PrimeSeleniumExtension implements LoadableExtension, PageFragmentPr
     /**
      * PrimeFaces Selenium keeps its browser per thread. This one follows the browser Graphene is using,
      * so it is good for the whole test, even before that browser is started.
+     * It has to be there before the test is enriched, as components keep the browser they are created with.
      */
-    void useBrowserOfTest(@Observes Before event) {
+    void useBrowserOfTest(@Observes(precedence = 100) Before event) {
         WebDriverProvider.set(GrapheneContext.getContextFor(Default.class)
             .getWebDriver(JavascriptExecutor.class, HasCapabilities.class, Interactive.class));
     }

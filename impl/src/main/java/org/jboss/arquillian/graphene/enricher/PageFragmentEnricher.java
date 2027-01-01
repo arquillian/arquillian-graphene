@@ -180,7 +180,9 @@ public class PageFragmentEnricher extends AbstractSearchContextEnricher {
         Optional<T> provided = serviceLoader.get().all(PageFragmentProvider.class).stream()
             .flatMap(provider -> provider.createPageFragment(clazz, root).stream()).findFirst();
         if (provided.isPresent()) {
-            return provided.get();
+            // as Graphene's own page fragments: their calls run in the browser of the root, and @InFrame works
+            return GrapheneProxy.getProxyForHandler(GrapheneContextualHandler.forTarget(
+                ((GrapheneProxyInstance) root).getGrapheneContext(), provided.get()), clazz);
         }
         try {
             GrapheneContext grapheneContext = ((GrapheneProxyInstance) root).getGrapheneContext();
