@@ -25,6 +25,7 @@
         <module>impl</module>
         <module>ftest</module>
         <module>extension/screenshooter</module>
+        <module>extension/primefaces-selenium</module>
     </modules>
 
     <properties>
@@ -45,6 +46,7 @@
         <version.asm>9.11.1</version.asm>
         <version.objenesis>3.6</version.objenesis>
         <version.selenium>4.55.0</version.selenium>
+        <version.primefaces.selenium>16.0.6</version.primefaces.selenium>
 
         <!-- Tests -->
         <version.junit>4.13.2</version.junit>
