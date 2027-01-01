@@ -40,7 +40,6 @@ window.Graphene.xhrInterception = (function() {
      */
     var interceptors = {};
     var events = ['onloadstart', 'onprogress', 'onabort', 'onerror', 'onload', 'ontimeout', 'onloadend', 'onreadystatechange'];
-    var settings = ['responseType', 'timeout', 'withCredentials'];
 
     /**
      * The prototype of injected XHR object.
@@ -88,6 +87,18 @@ window.Graphene.xhrInterception = (function() {
     /**
      * Injects XHR wrapper for Firefox/Chromium/WebKit and similar browsers
      */
+    //the page's settings go straight to the real request, at any time the browser allows them
+    ['responseType', 'timeout', 'withCredentials'].forEach(function(setting) {
+        Object.defineProperty(wrapperPrototype, setting, {
+            get : function() {
+                return this.xhr[setting];
+            },
+            set : function(value) {
+                this.xhr[setting] = value;
+            }
+        });
+    });
+
     var replaceXHR = function() {
         original = window.XMLHttpRequest;
         window.XMLHttpRequest = createReplacement();
@@ -109,9 +120,6 @@ window.Graphene.xhrInterception = (function() {
             this.xhr = invokeInterceptorChain(this, 'construct');
             this.readyState = this.xhr.readyState;
             this.response = this.xhr.response;
-            this.responseType = this.xhr.responseType;
-            this.timeout = this.xhr.timeout;
-            this.withCredentials = this.xhr.withCredentials;
             this.upload = this.xhr.upload;
             //do not read the response parameters until open/send functions are called: the ActiveXObjects do not like it
             if (this.xhr.readyState == 4) {
@@ -230,14 +238,6 @@ window.Graphene.xhrInterception = (function() {
         var xhr = events.indexOf(methodName) >= 0 ? wrapper : new XMLHttpRequestProxy(wrapper.xhr);
         if (methodName === 'construct') {
             return new original();
-        }
-        if (methodName === 'send') {
-            //what the page has set on the wrapper since it was created
-            for (var i = 0; i < settings.length; i++) {
-                if (wrapper.xhr[settings[i]] !== wrapper[settings[i]]) {
-                    wrapper.xhr[settings[i]] = wrapper[settings[i]];
-                }
-            }
         }
         if (xhr[methodName]) {
             return xhr[methodName].apply(xhr, args);
