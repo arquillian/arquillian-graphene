@@ -39,6 +39,8 @@ window.Graphene.xhrInterception = (function() {
      * The hash of arrays of functions (with method names to intercept like keys)
      */
     var interceptors = {};
+    var events = ['onloadstart', 'onprogress', 'onabort', 'onerror', 'onload', 'ontimeout', 'onloadend', 'onreadystatechange'];
+    var settings = ['responseType', 'timeout', 'withCredentials'];
 
     /**
      * The prototype of injected XHR object.
@@ -66,6 +68,12 @@ window.Graphene.xhrInterception = (function() {
         },
         overrideMimeType : function() {
             return invokeInterceptorChain(this, 'overrideMimeType', arguments);
+        },
+        addEventListener : function() {
+            return this.xhr.addEventListener.apply(this.xhr, arguments);
+        },
+        removeEventListener : function() {
+            return this.xhr.removeEventListener.apply(this.xhr, arguments);
         },
         onloadstart : undefined,
         onprogress : undefined,
@@ -112,8 +120,9 @@ window.Graphene.xhrInterception = (function() {
                 this.status = this.xhr.status;
                 this.statusText = this.xhr.statusText;
             }
-            this.xhr.onreadystatechange = callback(this, false);
-            this.xhr.onload = callback(this, true);
+            for (var i = 0; i < events.length; i++) {
+                this.xhr[events[i]] = callback(this, events[i]);
+            }
         };
         InterceptedXMLHttpRequest.prototype = wrapperPrototype;
         return InterceptedXMLHttpRequest;
@@ -124,18 +133,25 @@ window.Graphene.xhrInterception = (function() {
      *
      * Delegates to intercepter chain.
      */
-    var callback = function(wrapper, isOnload) {
+    var callback = function(wrapper, event) {
         return function() {
             //do not use 'this' since host objects behave differently
             wrapper.readyState = wrapper.xhr.readyState;
             if (wrapper.readyState == 4) {
+                var type = wrapper.xhr.responseType;
                 wrapper.response = wrapper.xhr.response;
-                wrapper.responseText = wrapper.xhr.responseText;
-                wrapper.responseXML = wrapper.xhr.responseXML;
+                wrapper.responseURL = wrapper.xhr.responseURL;
+                //the browser refuses to read these for any other response type
+                if (type === '' || type === 'text') {
+                    wrapper.responseText = wrapper.xhr.responseText;
+                }
+                if (type === '' || type === 'document') {
+                    wrapper.responseXML = wrapper.xhr.responseXML;
+                }
                 wrapper.status = wrapper.xhr.status;
                 wrapper.statusText = wrapper.xhr.statusText;
             }
-            invokeInterceptorChain(wrapper, isOnload ? 'onload' : 'onreadystatechange', arguments);
+            invokeInterceptorChain(wrapper, event, arguments);
         };
     };
 
@@ -211,9 +227,17 @@ window.Graphene.xhrInterception = (function() {
      */
     var invokeRealMethod = function(wrapper, methodName, args) {
         //proxy both types, the native and host, objects
-        var xhr = (methodName === 'onreadystatechange' || methodName === 'onload') ? wrapper : new XMLHttpRequestProxy(wrapper.xhr);
+        var xhr = events.indexOf(methodName) >= 0 ? wrapper : new XMLHttpRequestProxy(wrapper.xhr);
         if (methodName === 'construct') {
             return new original();
+        }
+        if (methodName === 'send') {
+            //what the page has set on the wrapper since it was created
+            for (var i = 0; i < settings.length; i++) {
+                if (wrapper.xhr[settings[i]] !== wrapper[settings[i]]) {
+                    wrapper.xhr[settings[i]] = wrapper[settings[i]];
+                }
+            }
         }
         if (xhr[methodName]) {
             return xhr[methodName].apply(xhr, args);
@@ -234,8 +258,9 @@ window.Graphene.xhrInterception = (function() {
     XMLHttpRequestProxy.prototype.abort = function() {
         return this.xhr.abort();
     };
-    XMLHttpRequestProxy.prototype.open = function(method, url, async, user, password) {
-        return this.xhr.open(method, url, async, user, password);
+    XMLHttpRequestProxy.prototype.open = function() {
+        //an omitted async flag means asynchronous, passing it on as undefined would make the request synchronous
+        return this.xhr.open.apply(this.xhr, arguments);
     };
     XMLHttpRequestProxy.prototype.send = function(data) {
         return this.xhr.send(data);

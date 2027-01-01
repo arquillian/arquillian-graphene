@@ -51,6 +51,23 @@
         	};
         	xhr.send(null);
          }
+        function makeXHR3() {
+        	var xhr = new XMLHttpRequest();
+        	var loaded = false;
+        	var sent = false;
+        	xhr.open("GET", "sample1.html");
+        	xhr.responseType = 'document';
+        	xhr.addEventListener("load", function () {
+        		loaded = xhr.response instanceof Document;
+        	});
+        	xhr.onloadend = function () {
+        		if (loaded && sent) {
+        			document.getElementById("response3").innerHTML = "XHR 3 request successfull";
+        		}
+        	};
+        	xhr.send();
+        	sent = true;
+        }
         </script>
 </head>
 <body>
@@ -58,6 +75,8 @@
 	<a href="#" id="xhr1Trigger" onclick="makeXHR1()">XHR 1</a>
 	<a href="#" id="xhr2Trigger" onclick="makeXHR2()">XHR 2</a>
 	<div id="response1"></div>
+	<a href="#" id="xhr3Trigger" onclick="makeXHR3()">XHR 3</a>
 	<div id="response2"></div>
+	<div id="response3"></div>
 </body>
 </html>
