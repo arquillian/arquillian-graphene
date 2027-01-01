@@ -54,7 +54,7 @@ public abstract class AbstractSearchContextEnricher implements SearchContextTest
      */
     protected static final String NEW_LINE = System.getProperty("line.separator");
     @Inject
-    private static Instance<ServiceLoader> serviceLoader;
+    protected static Instance<ServiceLoader> serviceLoader;
 
     /**
      * Performs further enrichment on the given instance with the given search context. That means all instances

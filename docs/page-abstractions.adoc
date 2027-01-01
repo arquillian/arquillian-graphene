@@ -1143,6 +1143,29 @@ public class LoginPageFragment {
 }
 ----
 
+[[primefaces-selenium-components]]
+==== PrimeFaces Selenium Components
+
+For PrimeFaces applications you don't have to write page fragments for the components.
+https://github.com/primefaces/primefaces/tree/master/primefaces-selenium[PrimeFaces Selenium] has them ready,
+and they wait for AJAX by themselves.
+
+Add `graphene-primefaces-selenium` and the `primefaces-selenium-components` release
+that matches your PrimeFaces version to the test dependencies.
+Then declare the components the same way as your own page fragments:
+
+[source,java]
+----
+@FindBy(id = "form:users")
+private DataTable users;
+
+@Test
+public void sortsByName() {
+    users.sort("Name");
+    assertEquals("Anya", users.getCell(0, 0).getText());
+}
+----
+
 [[location-of-pages]]
 === Location of Pages
 

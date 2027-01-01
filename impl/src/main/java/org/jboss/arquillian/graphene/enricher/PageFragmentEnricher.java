@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 
 import net.bytebuddy.implementation.bind.annotation.AllArguments;
 import net.bytebuddy.implementation.bind.annotation.FieldValue;
@@ -49,6 +50,7 @@ import org.jboss.arquillian.graphene.proxy.GrapheneProxy;
 import org.jboss.arquillian.graphene.proxy.GrapheneProxy.FutureTarget;
 import org.jboss.arquillian.graphene.proxy.GrapheneProxyInstance;
 import org.jboss.arquillian.graphene.spi.configuration.GrapheneConfiguration;
+import org.jboss.arquillian.graphene.spi.enricher.PageFragmentProvider;
 import org.openqa.selenium.By;
 import org.openqa.selenium.SearchContext;
 import org.openqa.selenium.WebElement;
@@ -175,6 +177,11 @@ public class PageFragmentEnricher extends AbstractSearchContextEnricher {
     }
 
     public static <T> T createPageFragment(Class<T> clazz, final WebElement root) {
+        Optional<T> provided = serviceLoader.get().all(PageFragmentProvider.class).stream()
+            .flatMap(provider -> provider.createPageFragment(clazz, root).stream()).findFirst();
+        if (provided.isPresent()) {
+            return provided.get();
+        }
         try {
             GrapheneContext grapheneContext = ((GrapheneProxyInstance) root).getGrapheneContext();
             T pageFragment = null;
