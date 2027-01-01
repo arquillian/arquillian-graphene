@@ -61,10 +61,16 @@ public class TestXHR2 {
     private WebElement xhr2Trigger;
 
     @FindBy
+    private WebElement xhr3Trigger;
+
+    @FindBy
     private WebElement response1;
 
     @FindBy
     private WebElement response2;
+
+    @FindBy
+    private WebElement response3;
 
     @Deployment
     public static WebArchive createTestArchive() {
@@ -86,6 +92,17 @@ public class TestXHR2 {
 
         assertEquals("XHR 1 request successfull", response1Text);
         assertEquals("XHR 2 request successfull", response2Text);
+    }
+
+    /**
+     * Pages and libraries listen with addEventListener, leave the async flag out
+     * and ask for a response type; the guarded request has to behave as the browser's own.
+     */
+    @Test
+    public void guardedRequestBehavesAsNative() {
+        Graphene.guardAjax(xhr3Trigger).click();
+
+        assertEquals("XHR 3 request successfull", response3.getText());
     }
 
 }
